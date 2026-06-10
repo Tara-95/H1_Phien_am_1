@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin — Chỉnh sửa câu hỏi</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --blue:#2563eb;--blue-light:#eff6ff;--coral:#f97316;
+      --green:#16a34a;--green-light:#f0fdf4;
+      --red:#dc2626;--red-light:#fef2f2;
+      --bg:#f8fafc;--white:#fff;--ink:#0f172a;
+      --muted:#64748b;--border:#e2e8f0;
+      --font-vi:'Be Vietnam Pro',sans-serif;
+      --font-py:'Roboto',sans-serif;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--font-vi);background:var(--bg);color:var(--ink);min-height:100vh}
+
+    /* HEADER */
+    .top{background:var(--blue);color:#fff;padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:99;box-shadow:0 2px 8px rgba(37,99,235,.3)}
+    .top h1{font-size:16px;font-weight:700}
+    .top-right{display:flex;gap:10px;align-items:center}
+    .btn-save-all{padding:8px 18px;background:#fcd34d;color:var(--ink);border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font-vi)}
+    .btn-save-all:hover{background:#fbbf24}
+    .btn-back{padding:8px 14px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;font-family:var(--font-vi)}
+
+    /* LOGIN GATE */
+    #admin-gate{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#e0f2fe,#f0fdf4)}
+    .gate-card{background:#fff;border-radius:16px;padding:36px 32px;max-width:360px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.12);text-align:center}
+    .gate-card h2{font-size:20px;font-weight:700;color:var(--ink);margin-bottom:6px}
+    .gate-card p{font-size:13px;color:var(--muted);margin-bottom:24px}
+    .gate-card input{width:100%;padding:11px 14px;border:2px solid var(--border);border-radius:8px;font-size:15px;font-family:var(--font-vi);outline:none;margin-bottom:12px}
+    .gate-card input:focus{border-color:var(--blue)}
+    .gate-card button{width:100%;padding:12px;background:var(--blue);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;font-family:var(--font-vi)}
+    .gate-err{color:var(--red);font-size:13px;margin-bottom:10px}
+
+    /* MAIN */
+    #admin-main{display:none}
+    .wrap{max-width:860px;margin:0 auto;padding:24px 16px 60px}
+
+    /* TABS */
+    .part-tabs{display:flex;overflow-x:auto;background:#fff;border-bottom:2px solid var(--border);scrollbar-width:none;gap:0;margin-bottom:24px}
+    .part-tabs::-webkit-scrollbar{display:none}
+    .ptab{flex:0 0 auto;padding:10px 16px;background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;font-size:13px;font-weight:600;font-family:var(--font-vi);color:var(--muted);cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s}
+    .ptab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+    /* SECTION */
+    .part-section{display:none}
+    .part-section.active{display:block}
+    .sec-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;border-bottom:2px solid var(--border);padding-bottom:8px;margin-bottom:16px}
+
+    /* QUESTION ROW */
+    .qrow{background:#fff;border:2px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px;transition:border-color .2s}
+    .qrow:hover{border-color:#bfdbfe}
+    .qrow-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+    .qnum{font-size:11px;font-weight:700;color:var(--muted);min-width:50px}
+    .qid{font-size:10px;color:#94a3b8;font-family:monospace}
+
+    .btn-play{width:34px;height:34px;background:var(--blue);color:#fff;border:none;border-radius:50%;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s}
+    .btn-play:hover{background:#1d4ed8}
+    .btn-play.on{background:var(--coral);animation:pulse 1s infinite}
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(249,115,22,.4)}50%{box-shadow:0 0 0 6px rgba(249,115,22,0)}}
+
+    .btn-del{padding:6px 12px;background:#fff;color:var(--red);border:1.5px solid var(--red);border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font-vi);margin-left:auto;flex-shrink:0}
+    .btn-del:hover{background:var(--red-light)}
+
+    /* FIELDS */
+    .fields{display:grid;gap:8px}
+    .field-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .field-label{font-size:12px;font-weight:600;color:var(--muted);min-width:80px;flex-shrink:0}
+    .field-input{flex:1;min-width:100px;padding:7px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;font-family:var(--font-py);color:var(--ink);outline:none;background:#fff;transition:border-color .15s}
+    .field-input:focus{border-color:var(--blue)}
+
+    /* opts editor */
+    .opts-editor{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+    .opt-chip{display:flex;align-items:center;gap:4px;background:var(--bg);border:1.5px solid var(--border);border-radius:6px;padding:4px 8px}
+    .opt-chip input{border:none;background:transparent;font-size:14px;font-family:var(--font-py);width:60px;outline:none;color:var(--ink)}
+    .opt-chip.is-ans{border-color:var(--green);background:var(--green-light)}
+    .opt-chip.is-ans input{color:var(--green);font-weight:700}
+    .opt-chip .chip-label{font-size:10px;color:var(--muted)}
+
+    .ans-select{padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;font-family:var(--font-py);color:var(--ink);outline:none;background:#fff}
+    .ans-select:focus{border-color:var(--green)}
+
+    /* deleted */
+    .qrow.deleted{opacity:.4;border-color:#fca5a5;background:#fff5f5}
+    .qrow.deleted .field-input{background:#fef2f2}
+    .btn-restore{padding:6px 12px;background:#fff;color:var(--green);border:1.5px solid var(--green);border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font-vi);margin-left:auto}
+
+    /* toast */
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 24px;border-radius:24px;font-size:13px;font-weight:600;z-index:300;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+    .toast.show{opacity:1}
+
+    /* save indicator */
+    .unsaved-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fcd34d;margin-left:6px;vertical-align:middle}
+
+    @media(max-width:500px){
+      .field-row{flex-direction:column;align-items:flex-start}
+      .field-label{min-width:auto}
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN GATE -->
+<div id="admin-gate">
+  <div class="gate-card">
+    <h2>🔐 Trang Quản Trị</h2>
+    <p>Chỉ dành cho giáo viên QTEDU</p>
+    <input type="password" id="pwd-input" placeholder="Nhập mật khẩu..." />
+    <p class="gate-err hidden" id="pwd-err">Mật khẩu không đúng.</p>
+    <button id="btn-login-admin">Đăng nhập</button>
+  </div>
+</div>
+
+<!-- MAIN ADMIN -->
+<div id="admin-main">
+  <div class="top">
+    <h1>⚙️ Chỉnh sửa câu hỏi <span id="unsaved-indicator" class="hidden"><span class="unsaved-dot"></span> Chưa lưu</span></h1>
+    <div class="top-right">
+      <a href="index.html" class="btn-back">← Về bài tập</a>
+      <button class="btn-save-all" id="btn-save-all">💾 Lưu tất cả</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="part-tabs" id="part-tabs">
+      <button class="ptab active" data-p="1">Phần 1 — Nghe chọn từ</button>
+      <button class="ptab" data-p="2">Phần 2 — Thanh điệu</button>
+      <button class="ptab" data-p="3">Phần 3 — Thanh mẫu</button>
+      <button class="ptab" data-p="4">Phần 4 — Vận mẫu</button>
+      <button class="ptab" data-p="5">Phần 5 — Phân biệt âm</button>
+      <button class="ptab" data-p="6">Phần 6 — Nhập phiên âm</button>
+      <button class="ptab" data-p="7">Phần 7 — Ghi âm</button>
+    </div>
+
+    <div id="part-1"  class="part-section active"></div>
+    <div id="part-2"  class="part-section"></div>
+    <div id="part-3"  class="part-section"></div>
+    <div id="part-4"  class="part-section"></div>
+    <div id="part-5"  class="part-section"></div>
+    <div id="part-6"  class="part-section"></div>
+    <div id="part-7"  class="part-section"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="script.js"></script>
+<script>
+'use strict';
+
+// ── MẬT KHẨU ADMIN ───────────────────────────────────────────────────────────
+// Đổi mật khẩu tại đây
+const ADMIN_PASSWORD = 'qtedu2024';
+
+// ── LOGIN ─────────────────────────────────────────────────────────────────────
+const gate  = document.getElementById('admin-gate');
+const main  = document.getElementById('admin-main');
+const pwdIn = document.getElementById('pwd-input');
+const pwdErr= document.getElementById('pwd-err');
+
+document.getElementById('btn-login-admin').onclick = checkLogin;
+pwdIn.addEventListener('keydown', e => { if(e.key==='Enter') checkLogin(); });
+
+function checkLogin() {
+  if (pwdIn.value === ADMIN_PASSWORD) {
+    gate.style.display = 'none';
+    main.style.display = 'block';
+    buildAdmin();
+  } else {
+    pwdErr.classList.remove('hidden');
+    pwdIn.value = '';
+    pwdIn.focus();
+  }
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.ptab').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.ptab').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    document.querySelectorAll('.part-section').forEach(x => x.classList.remove('active'));
+    document.getElementById('part-' + b.dataset.p).classList.add('active');
+  };
+});
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(msg, dur=2000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ── LOAD DATA từ localStorage (nếu có) hoặc dùng D gốc từ script.js ──────────
+function loadData() {
+  const saved = localStorage.getItem('qtedu_admin_data');
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      // merge vào D
+      Object.keys(parsed).forEach(k => { if(D[k]) D[k] = parsed[k]; });
+      showToast('Đã tải dữ liệu đã lưu trước đó.');
+    } catch(e) { /* dùng D gốc */ }
+  }
+}
+
+function saveData() {
+  const toSave = {
+    p1: D.p1, p2: D.p2, p3: D.p3, p4: D.p4,
+    p5: D.p5, p6: D.p6, p7: D.p7
+  };
+  localStorage.setItem('qtedu_admin_data', JSON.stringify(toSave));
+  document.getElementById('unsaved-indicator').classList.add('hidden');
+  showToast('✅ Đã lưu! Dữ liệu sẽ dùng cho bài thi.');
+}
+
+function markUnsaved() {
+  document.getElementById('unsaved-indicator').classList.remove('hidden');
+}
+
+document.getElementById('btn-save-all').onclick = saveData;
+
+// ── BUILD ADMIN UI ────────────────────────────────────────────────────────────
+function buildAdmin() {
+  loadData();
+  buildPart1();
+  buildPart2();
+  buildPart3();
+  buildPart4();
+  buildPart5();
+  buildPart6();
+  buildPart7();
+}
+
+// ── AUDIO ─────────────────────────────────────────────────────────────────────
+function makePlayBtnAdmin(file, key) {
+  const b = document.createElement('button');
+  b.className = 'btn-play';
+  b.innerHTML = '▶';
+  b.title = `${file} @ ${key}`;
+  if (file && key && TS[file] && TS[file][key]) {
+    b.onclick = () => playWord(file, key, b);
+  } else {
+    b.disabled = true;
+    b.style.opacity = '.35';
+    b.title = 'Không có audio';
+  }
+  return b;
+}
+
+// ── PART 1: Nghe chọn từ ──────────────────────────────────────────────────────
+function buildPart1() {
+  const container = document.getElementById('part-1');
+  container.innerHTML = '<div class="sec-title">Phần 1 — Nghe và chọn từ đúng (có dấu thanh)</div>';
+
+  D.p1.forEach((q, i) => {
+    const row = buildChoiceRow(q, i, 'p1', {
+      showAudio: true,
+      hasOpts: true,
+      extraFields: []
+    });
+    container.appendChild(row);
+  });
+}
+
+// ── PART 2: Thanh điệu ────────────────────────────────────────────────────────
+function buildPart2() {
+  const container = document.getElementById('part-2');
+  container.innerHTML = '<div class="sec-title">Phần 2 — Nghe và chọn thanh điệu (đáp án: 1/2/3/4)</div>';
+
+  D.p2.forEach((q, i) => {
+    const row = document.createElement('div');
+    row.className = 'qrow';
+    row.id = 'row-' + q.id;
+    if (q._deleted) row.classList.add('deleted');
+
+    // Header
+    const top = document.createElement('div');
+    top.className = 'qrow-top';
+    top.innerHTML = `<span class="qnum">Câu ${i+1}</span><span class="qid">${q.id}</span>`;
+    top.appendChild(makePlayBtnAdmin(q.file, q.key));
+
+    const delBtn = makeDelBtn(q, row, 'p2');
+    top.appendChild(delBtn);
+    row.appendChild(top);
+
+    // Fields
+    const fields = document.createElement('div');
+    fields.className = 'fields';
+
+    // Từ nghe
+    fields.appendChild(makeFieldRow('Từ nghe:', q.key, v => {
+      q.key = v; markUnsaved();
+    }));
+
+    // Âm gốc
+    fields.appendChild(makeFieldRow('Âm gốc:', q.base, v => {
+      q.base = v; markUnsaved();
+    }));
+
+    // Đáp án (thanh)
+    const ansRow = document.createElement('div');
+    ansRow.className = 'field-row';
+    ansRow.innerHTML = `<span class="field-label">Đáp án:</span>`;
+    const sel = document.createElement('select');
+    sel.className = 'ans-select';
+    [1,2,3,4].forEach(t => {
+      const o = document.createElement('option');
+      o.value = t; o.textContent = `Thanh ${t}`;
+      if (q.ans === t) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.onchange = () => { q.ans = parseInt(sel.value); markUnsaved(); };
+    ansRow.appendChild(sel);
+    fields.appendChild(ansRow);
+
+    row.appendChild(fields);
+    container.appendChild(row);
+  });
+}
+
+// ── PART 3: Thanh mẫu ────────────────────────────────────────────────────────
+function buildPart3() {
+  const container = document.getElementById('part-3');
+  container.innerHTML = '<div class="sec-title">Phần 3 — Chọn thanh mẫu còn thiếu</div>';
+  D.p3.forEach((q, i) => {
+    container.appendChild(buildPatternRow(q, i, 'p3'));
+  });
+}
+
+// ── PART 4: Vận mẫu ──────────────────────────────────────────────────────────
+function buildPart4() {
+  const container = document.getElementById('part-4');
+  container.innerHTML = '<div class="sec-title">Phần 4 — Chọn vận mẫu còn thiếu</div>';
+  D.p4.forEach((q, i) => {
+    container.appendChild(buildPatternRow(q, i, 'p4'));
+  });
+}
+
+// ── PART 5: Phân biệt âm ─────────────────────────────────────────────────────
+function buildPart5() {
+  const container = document.getElementById('part-5');
+  container.innerHTML = '<div class="sec-title">Phần 5 — Phân biệt âm dễ nhầm</div>';
+
+  D.p5.forEach((q, i) => {
+    const row = document.createElement('div');
+    row.className = 'qrow';
+    row.id = 'row-' + q.id;
+    if (q._deleted) row.classList.add('deleted');
+
+    const top = document.createElement('div');
+    top.className = 'qrow-top';
+    top.innerHTML = `<span class="qnum">Câu ${i+1}</span><span class="qid">${q.id}</span>`;
+    top.appendChild(makePlayBtnAdmin(q.file, q.key));
+    top.appendChild(makeDelBtn(q, row, 'p5'));
+    row.appendChild(top);
+
+    const fields = document.createElement('div');
+    fields.className = 'fields';
+    fields.appendChild(makeFieldRow('Từ hiển thị:', q.w, v => { q.w = v; markUnsaved(); }));
+    fields.appendChild(makeOptsRow(q, ['b','p','d','t','g','k','f','h','n','l'], 2));
+    fields.appendChild(makeFieldRow('Giải thích:', q.exp, v => { q.exp = v; markUnsaved(); }));
+    row.appendChild(fields);
+    container.appendChild(row);
+  });
+}
+
+// ── PART 6: Nhập phiên âm ────────────────────────────────────────────────────
+function buildPart6() {
+  const container = document.getElementById('part-6');
+  container.innerHTML = '<div class="sec-title">Phần 6 — Nghe và nhập phiên âm</div>';
+
+  D.p6.forEach((q, i) => {
+    const row = document.createElement('div');
+    row.className = 'qrow';
+    row.id = 'row-' + q.id;
+    if (q._deleted) row.classList.add('deleted');
+
+    const top = document.createElement('div');
+    top.className = 'qrow-top';
+    top.innerHTML = `<span class="qnum">Câu ${i+1}</span><span class="qid">${q.id}</span>`;
+    top.appendChild(makePlayBtnAdmin(q.file, q.key));
+    top.appendChild(makeDelBtn(q, row, 'p6'));
+    row.appendChild(top);
+
+    const fields = document.createElement('div');
+    fields.className = 'fields';
+    fields.appendChild(makeFieldRow('Từ nghe:', q.w, v => { q.w = v; markUnsaved(); }));
+
+    // accept list
+    const acceptRow = document.createElement('div');
+    acceptRow.className = 'field-row';
+    acceptRow.innerHTML = `<span class="field-label">Đáp án chấp nhận:</span>`;
+    const acceptInp = document.createElement('input');
+    acceptInp.className = 'field-input';
+    acceptInp.value = q.accept.join(' / ');
+    acceptInp.placeholder = 'bàn / ban4';
+    acceptInp.title = 'Cách nhau bởi dấu /';
+    acceptInp.oninput = () => {
+      q.accept = acceptInp.value.split('/').map(s => s.trim()).filter(Boolean);
+      markUnsaved();
+    };
+    acceptRow.appendChild(acceptInp);
+    fields.appendChild(acceptRow);
+    row.appendChild(fields);
+    container.appendChild(row);
+  });
+}
+
+// ── PART 7: Ghi âm ────────────────────────────────────────────────────────────
+function buildPart7() {
+  const container = document.getElementById('part-7');
+  container.innerHTML = '<div class="sec-title">Phần 7 — Nghe và ghi âm đọc lại</div>';
+
+  D.p7.forEach((q, i) => {
+    const row = document.createElement('div');
+    row.className = 'qrow';
+    row.id = 'row-' + q.id;
+    if (q._deleted) row.classList.add('deleted');
+
+    const top = document.createElement('div');
+    top.className = 'qrow-top';
+    top.innerHTML = `<span class="qnum">Từ ${i+1}</span><span class="qid">${q.id}</span>`;
+    top.appendChild(makePlayBtnAdmin(q.file, q.key));
+    top.appendChild(makeDelBtn(q, row, 'p7'));
+    row.appendChild(top);
+
+    const fields = document.createElement('div');
+    fields.className = 'fields';
+    fields.appendChild(makeFieldRow('Từ hiển thị:', q.w, v => { q.w = v; markUnsaved(); }));
+    fields.appendChild(makeFieldRow('Ghi chú:', q.note, v => { q.note = v; markUnsaved(); }));
+    row.appendChild(fields);
+    container.appendChild(row);
+  });
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+
+function buildChoiceRow(q, i, partKey, cfg) {
+  const row = document.createElement('div');
+  row.className = 'qrow';
+  row.id = 'row-' + q.id;
+  if (q._deleted) row.classList.add('deleted');
+
+  const top = document.createElement('div');
+  top.className = 'qrow-top';
+  top.innerHTML = `<span class="qnum">Câu ${i+1}</span><span class="qid">${q.id}</span>`;
+  if (cfg.showAudio) top.appendChild(makePlayBtnAdmin(q.file, q.key));
+  top.appendChild(makeDelBtn(q, row, partKey));
+  row.appendChild(top);
+
+  const fields = document.createElement('div');
+  fields.className = 'fields';
+
+  // Từ nghe (key)
+  fields.appendChild(makeFieldRow('Từ nghe:', q.key, v => {
+    q.key = v; markUnsaved();
+  }));
+
+  // Options + đáp án
+  if (cfg.hasOpts) {
+    fields.appendChild(makeOptsRow(q, q.opts, 4));
+  }
+
+  row.appendChild(fields);
+  return row;
+}
+
+function buildPatternRow(q, i, partKey) {
+  const row = document.createElement('div');
+  row.className = 'qrow';
+  row.id = 'row-' + q.id;
+  if (q._deleted) row.classList.add('deleted');
+
+  const top = document.createElement('div');
+  top.className = 'qrow-top';
+  top.innerHTML = `<span class="qnum">Câu ${i+1}</span><span class="qid">${q.id}</span>`;
+  if (q.file && q.key) top.appendChild(makePlayBtnAdmin(q.file, q.key));
+  top.appendChild(makeDelBtn(q, row, partKey));
+  row.appendChild(top);
+
+  const fields = document.createElement('div');
+  fields.className = 'fields';
+
+  fields.appendChild(makeFieldRow('Mẫu (__):', q.pat, v => { q.pat = v; markUnsaved(); }));
+  fields.appendChild(makeFieldRow('Từ hoàn chỉnh:', q.full, v => { q.full = v; markUnsaved(); }));
+  fields.appendChild(makeOptsRow(q, q.opts, 4));
+  fields.appendChild(makeFieldRow('Giải thích:', q.exp, v => { q.exp = v; markUnsaved(); }));
+
+  row.appendChild(fields);
+  return row;
+}
+
+function makeFieldRow(label, val, onChange) {
+  const row = document.createElement('div');
+  row.className = 'field-row';
+  const lbl = document.createElement('span');
+  lbl.className = 'field-label';
+  lbl.textContent = label;
+  const inp = document.createElement('input');
+  inp.className = 'field-input';
+  inp.value = val || '';
+  inp.oninput = () => onChange(inp.value);
+  row.appendChild(lbl);
+  row.appendChild(inp);
+  return row;
+}
+
+function makeOptsRow(q, currentOpts, maxOpts) {
+  const row = document.createElement('div');
+  row.className = 'field-row';
+  const lbl = document.createElement('span');
+  lbl.className = 'field-label';
+  lbl.textContent = 'Lựa chọn:';
+  row.appendChild(lbl);
+
+  const editor = document.createElement('div');
+  editor.className = 'opts-editor';
+
+  const opts = Array.isArray(currentOpts) ? [...currentOpts] : [];
+
+  opts.forEach((opt, idx) => {
+    const chip = document.createElement('div');
+    chip.className = 'opt-chip';
+    if (opt === q.ans || (Array.isArray(q.ans) && q.ans.includes(opt))) {
+      chip.classList.add('is-ans');
+    }
+
+    const chipLabel = document.createElement('span');
+    chipLabel.className = 'chip-label';
+    chipLabel.textContent = String.fromCharCode(65 + idx); // A, B, C, D
+    chip.appendChild(chipLabel);
+
+    const inp = document.createElement('input');
+    inp.value = opt;
+    inp.title = 'Sửa lựa chọn';
+    inp.oninput = () => {
+      opts[idx] = inp.value;
+      q.opts = [...opts];
+      markUnsaved();
+      // cập nhật is-ans
+      if (inp.value === q.ans) chip.classList.add('is-ans');
+      else chip.classList.remove('is-ans');
+    };
+    chip.appendChild(inp);
+
+    // Nút đặt làm đáp án
+    const setAns = document.createElement('button');
+    setAns.textContent = '✓';
+    setAns.title = 'Đặt làm đáp án đúng';
+    setAns.style.cssText = 'border:none;background:none;cursor:pointer;color:var(--green);font-size:13px;padding:0 2px';
+    setAns.onclick = () => {
+      q.ans = opts[idx];
+      // reset all chips
+      editor.querySelectorAll('.opt-chip').forEach(c => c.classList.remove('is-ans'));
+      chip.classList.add('is-ans');
+      markUnsaved();
+      showToast(`Đáp án đặt thành: ${opts[idx]}`);
+    };
+    chip.appendChild(setAns);
+    editor.appendChild(chip);
+  });
+
+  // Hiển thị đáp án hiện tại
+  const ansBadge = document.createElement('span');
+  ansBadge.style.cssText = 'font-size:12px;color:var(--green);font-weight:700;margin-left:6px';
+  ansBadge.textContent = `✓ ${q.ans}`;
+  editor.appendChild(ansBadge);
+
+  row.appendChild(editor);
+  return row;
+}
+
+function makeDelBtn(q, row, partKey) {
+  if (q._deleted) {
+    const btn = document.createElement('button');
+    btn.className = 'btn-restore';
+    btn.textContent = '↩ Khôi phục';
+    btn.onclick = () => {
+      q._deleted = false;
+      row.classList.remove('deleted');
+      btn.replaceWith(makeDelBtn(q, row, partKey));
+      markUnsaved();
+      showToast('Đã khôi phục câu hỏi.');
+    };
+    return btn;
+  } else {
+    const btn = document.createElement('button');
+    btn.className = 'btn-del';
+    btn.textContent = '🗑 Xoá';
+    btn.onclick = () => {
+      q._deleted = true;
+      row.classList.add('deleted');
+      btn.replaceWith(makeDelBtn(q, row, partKey));
+      markUnsaved();
+      showToast('Đã xoá câu hỏi (có thể khôi phục).');
+    };
+    return btn;
+  }
+}
+</script>
+</body>
+</html>
